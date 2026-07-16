@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Chi è stato?</title>
+<style>
+  :root{
+    --bg:#0e0e12;
+    --fg:#f5f5f7;
+    --accent:#ff2d55;
+    --muted:#9a9aa5;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55;
+    display:flex;
+    flex-direction:column;
+    min-height:100%;
+  }
+  .wrap{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    max-width:640px;
+    margin:0 auto;
+    padding:32px 22px 48px;
+    width:100%;
+  }
+  .big{
+    font-size:clamp(44px,13vw,88px);
+    font-weight:900;
+    letter-spacing:-2px;
+    color:var(--accent);
+    text-transform:uppercase;
+    line-height:1;
+    margin-bottom:28px;
+    word-break:break-word;
+  }
+  .body p{margin-bottom:18px;font-size:clamp(16px,4.5vw,19px)}
+  a.info{
+    display:inline-block;
+    margin-top:12px;
+    color:var(--accent);
+    text-decoration:none;
+    font-weight:600;
+    border-bottom:1px solid var(--accent);
+  }
+  /* editor */
+  .editor{
+    position:fixed;
+    top:0;left:0;right:0;
+    background:#1a1a22;
+    border-bottom:1px solid #2b2b36;
+    padding:14px 16px;
+    display:none;
+    z-index:10;
+    max-height:80vh;
+    overflow:auto;
+  }
+  .editor.open{display:block}
+  .editor h2{font-size:14px;color:var(--muted);margin-bottom:10px;font-weight:600}
+  .editor label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  .editor input,.editor textarea{
+    width:100%;background:#0e0e12;color:var(--fg);
+    border:1px solid #34343f;border-radius:8px;padding:9px 11px;
+    font-size:14px;font-family:inherit;
+  }
+  .editor textarea{min-height:64px;resize:vertical}
+  .row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .btn{
+    border:none;border-radius:8px;padding:10px 16px;font-size:14px;
+    font-weight:600;cursor:pointer;background:var(--accent);color:#fff;
+  }
+  .btn.secondary{background:#34343f;color:var(--fg)}
+  .toggle{
+    position:fixed;bottom:16px;right:16px;z-index:11;
+    background:var(--accent);color:#fff;border:none;border-radius:999px;
+    padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer;
+    box-shadow:0 4px 18px rgba(0,0,0,.4);
+  }
+  .hint{font-size:12px;color:var(--muted);margin-top:8px;word-break:break-all}
+  @media print{.toggle,.editor{display:none!important}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="big" id="big">MICHELUCCI PUPPA</div>
+    <div class="body" id="body">
+      <p>IN CULO A TE E AI TUOI SCHERZONI COJONE</p>
+    </div>
+  </div>
+
+  <button class="toggle" id="toggle">✏️ Modifica</button>
+
+  <div class="editor" id="editor">
+    <h2>Personalizza il testo</h2>
+    <label>Parolone grande</label>
+    <input id="in-big" type="text">
+    <label>Corpo (una riga = un paragrafo)</label>
+    <textarea id="in-body"></textarea>
+    <div class="row">
+      <button class="btn" id="apply">Applica</button>
+      <button class="btn secondary" id="genlink">Genera link condivisibile</button>
+      <button class="btn secondary" id="close">Chiudi</button>
+    </div>
+    <div class="hint" id="hint"></div>
+  </div>
+
+<script>
+(function(){
+  var big = document.getElementById('big');
+  var body = document.getElementById('body');
+  var inBig = document.getElementById('in-big');
+  var inBody = document.getElementById('in-body');
+  var hint = document.getElementById('hint');
+
+  // Load from URL (?t=...&b=...) -> "parallel link"
+  var params = new URLSearchParams(location.search);
+  if(params.get('t')) big.textContent = params.get('t');
+  if(params.get('b')){
+    body.innerHTML = params.get('b').split('\n')
+      .filter(function(l){return l.trim();})
+      .map(function(l){return '<p>'+escapeHtml(l)+'</p>';}).join('');
+  }
+
+  // Seed editor fields from current content
+  inBig.value = big.textContent;
+  inBody.value = Array.prototype.map.call(body.querySelectorAll('p'),
+    function(p){return p.textContent;}).join('\n');
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g,function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function apply(){
+    big.textContent = inBig.value || '';
+    body.innerHTML = inBody.value.split('\n')
+      .filter(function(l){return l.trim();})
+      .map(function(l){return '<p>'+escapeHtml(l)+'</p>';}).join('');
+  }
+
+  document.getElementById('toggle').onclick = function(){
+    document.getElementById('editor').classList.toggle('open');
+  };
+  document.getElementById('close').onclick = function(){
+    document.getElementById('editor').classList.remove('open');
+  };
+  document.getElementById('apply').onclick = apply;
+  document.getElementById('genlink').onclick = function(){
+    apply();
+    var url = location.origin + location.pathname +
+      '?t=' + encodeURIComponent(inBig.value) +
+      '&b=' + encodeURIComponent(inBody.value);
+    hint.textContent = url;
+    if(navigator.clipboard){ navigator.clipboard.writeText(url); hint.textContent = '✅ Link copiato: ' + url; }
+  };
+})();
+</script>
+</body>
+</html>
